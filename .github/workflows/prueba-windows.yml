@@ -1,0 +1,34 @@
+name: Prueba accesibilidad Windows (fixture ficticio)
+on:
+  workflow_dispatch:
+
+jobs:
+  prueba:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prueba UIA, ocultacion por visibility
+        shell: powershell
+        run: .\Probar-Accesibilidad.ps1 -Ocultar visibility
+
+      - name: Guardar resultado (visibility)
+        shell: powershell
+        run: Copy-Item .\resultado-prueba.txt .\resultado-visibility.txt -Force
+
+      - name: Prueba UIA, ocultacion por opacity
+        shell: powershell
+        run: .\Probar-Accesibilidad.ps1 -Ocultar opacity
+
+      - name: Guardar resultado (opacity)
+        shell: powershell
+        run: Copy-Item .\resultado-prueba.txt .\resultado-opacity.txt -Force
+
+      - name: Publicar resultados como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-prueba
+          path: |
+            resultado-visibility.txt
+            resultado-opacity.txt
