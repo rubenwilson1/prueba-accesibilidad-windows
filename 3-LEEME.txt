@@ -9,20 +9,21 @@ Que es esto:
   por internet. El perfil temporal se borra al terminar.
 
 Pasos:
-1. Descomprime esta carpeta, por ejemplo en Documentos\prueba-accesibilidad.
+1. Descomprime esta carpeta. Si los archivos tienen prefijo numérico, quítalo
+   a los nombres 1-fixture.html y 2-Probar-Accesibilidad.ps1.
 2. Abre PowerShell en esa carpeta (Mayus+F10 sobre la carpeta, "Abrir ventana de
    PowerShell aqui", o escribe cd seguido de la ruta).
 3. Ejecuta esta linea:
 
-powershell -ExecutionPolicy Bypass -File .\Probar-Accesibilidad.ps1
+powershell -File .\Probar-Accesibilidad.ps1
 
 4. Para probar la otra forma de ocultar el boton del menu, ejecuta:
 
-powershell -ExecutionPolicy Bypass -File .\Probar-Accesibilidad.ps1 -Ocultar opacity
+powershell -File .\Probar-Accesibilidad.ps1 -Ocultar opacity
 
 5. Si quieres oir lo que anuncia NVDA paso a paso (mas lento, con pausas):
 
-powershell -ExecutionPolicy Bypass -File .\Probar-Accesibilidad.ps1 -Guiado
+powershell -File .\Probar-Accesibilidad.ps1 -Guiado
 
 6. Cuando termine, envia a Instinct el archivo resultado-prueba.txt que aparece en
    la misma carpeta.
