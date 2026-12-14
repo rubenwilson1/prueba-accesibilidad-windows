@@ -1,10 +1,10 @@
-﻿param(
+param(
   [string]$Ocultar = 'visibility',
   [switch]$Guiado
 )
 # Prueba aislada de accesibilidad  (fixture ficticio, sin WhatsApp ni datos reales).
 # Abre Chrome con un perfil temporal, lee la pagina con la API estandar de accesibilidad
-# de Windows (UIA, la misma que usa NVDA) y escribe resultado-prueba.txt.
+# de Windows (UIA, una API de accesibilidad de Windows) y escribe resultado-prueba.txt.
 
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -54,19 +54,20 @@ $rutas = @(
 )
 $chrome = $rutas | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $chrome) { Log 'FAIL' 'No se encontro Chrome en las rutas habituales.'; $global:log | Set-Content $resultado -Encoding UTF8; exit 1 }
-Log 'INFO' "Chrome: $chrome"
+Log 'INFO' 'Chrome encontrado en el runner.'
 
 $fixture = Join-Path $dir 'fixture.html'
 if (-not (Test-Path $fixture)) { Log 'FAIL' 'Falta fixture.html junto al script.'; $global:log | Set-Content $resultado -Encoding UTF8; exit 1 }
-$url = 'file:///' + ($fixture -replace '\\','/') + '?ocultar=' + $Ocultar
+$url = ([uri]$fixture).AbsoluteUri + '?ocultar=' + $Ocultar
 
-$perfil = Join-Path $env:TEMP 'prueba-accesibilidad-perfil'
-if (Test-Path $perfil) { Remove-Item $perfil -Recurse -Force -ErrorAction SilentlyContinue }
+$perfil = Join-Path $env:TEMP ('prueba-accesibilidad-' + [guid]::NewGuid())
 
 $proc = Start-Process $chrome -PassThru -ArgumentList @(
-  "--user-data-dir=$perfil",
+  ('--user-data-dir="{0}"' -f $perfil),
   '--force-renderer-accessibility',
   '--no-first-run',
+  '--disable-background-networking',
+  '--disable-sync',
   '--no-default-browser-check',
   '--new-window',
   $url
@@ -96,15 +97,15 @@ try {
   if (-not $doc) { Log 'FAIL' 'La pagina no expuso documento accesible.'; throw 'stop' }
 
   # A. Lectura del arbol
-  $grid  = Find-El $doc ([System.Windows.Automation.ControlType]::Grid)  'Lista de chats'
+  $grid  = Find-El $doc ([System.Windows.Automation.ControlType]::DataGrid)  'Lista de chats'
   if ($grid) { Log 'PASS' 'Lista de chats encontrada.' } else { Log 'FAIL' 'Lista de chats no encontrada.' }
   $chat = $doc.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Chat con Ana García, 2 mensajes no leídos')))
+    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, ('Chat con Ana Garc{0}a, 2 mensajes no le{0}dos' -f [char]0xED))))
   if ($chat) { Log 'PASS' 'Fila de chat con nombre completo (incluye no leidos).' } else { Log 'FAIL' 'No se encontro la fila de Ana Garcia con su etiqueta completa.' }
   $lista = Find-El $doc ([System.Windows.Automation.ControlType]::List) 'Lista de mensajes'
   if ($lista) { Log 'PASS' 'Lista de mensajes encontrada.' } else { Log 'FAIL' 'Lista de mensajes no encontrada.' }
   $msg1 = $doc.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Ana García dice: Hola, ¿qué tal? 10:30')))
+    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, ('Ana Garc{0}a dice: Hola, {1}qu{2} tal? 10:30' -f [char]0xED,[char]0xBF,[char]0xE9))))
   if ($msg1) { Log 'PASS' 'Mensaje con emisor, texto y hora en su nombre accesible.' } else { Log 'FAIL' 'No se encontro el primer mensaje con su etiqueta completa.' }
   $composer = Find-El $doc ([System.Windows.Automation.ControlType]::Edit) 'Escribe un mensaje'
   if (-not $composer) { $composer = Find-El $doc ([System.Windows.Automation.ControlType]::Document) 'Escribe un mensaje' }
@@ -119,7 +120,7 @@ try {
   if ($Guiado) { Log 'INFO' 'Modo guiado: NVDA deberia estar leyendo estos pasos; hay pausas entre ellos.' }
 
   # B. Menu en un paso (sin enfocar el mensaje antes)
-  $chev = Find-El $doc ([System.Windows.Automation.ControlType]::Button) 'Abrir menú del mensaje'
+  $chev = Find-El $doc ([System.Windows.Automation.ControlType]::Button) ('Abrir men{0} del mensaje' -f [char]0xFA)
   if (-not $chev) {
     Log 'FAIL' "Menu en un paso: el boton de opciones no esta en el arbol antes del foco (ocultacion por $Ocultar)."
   } else {
@@ -144,12 +145,12 @@ try {
     Start-Sleep -Milliseconds 800
     $despues = Get-ForegroundTitle
     if ($despues -ne $antes) {
-      Log 'INFO' ("Al enfocar el mensaje la ventana al frente cambio de '" + $antes + "' a '" + $despues + "' (robo de foco: habria que devolverlo a la app nativa).")
+      Log 'INFO' 'Al enfocar el mensaje cambio la ventana al frente.'
     } else {
       Log 'PASS' 'Enfocar el mensaje no cambio la ventana al frente.'
     }
     if ($Guiado) { Log 'INFO' 'NVDA deberia haber anunciado: Ana Garcia dice: Hola, que tal? 10:30'; Start-Sleep -Seconds 5 }
-    $chev2 = Find-El $doc ([System.Windows.Automation.ControlType]::Button) 'Abrir menú del mensaje'
+    $chev2 = Find-El $doc ([System.Windows.Automation.ControlType]::Button) ('Abrir men{0} del mensaje' -f [char]0xFA)
     if (-not $chev2) {
       Log 'FAIL' 'Dos pasos: tras enfocar el mensaje el boton de opciones sigue sin estar en el arbol.'
     } else {
@@ -158,6 +159,10 @@ try {
         Start-Sleep -Milliseconds 600
         $menu2 = Find-El $doc ([System.Windows.Automation.ControlType]::Menu) 'Acciones del mensaje'
         if ($menu2) { Log 'PASS' 'Dos pasos: foco en el mensaje + Invoke abrieron el menu.' } else { Log 'FAIL' 'Dos pasos: Invoke tras el foco no abrio el menu.' }
+        if (-not $menu2 -or (Get-ForegroundTitle) -notlike '*Prueba accesibilidad*') {
+          Log 'LIMIT' 'No se comprueba Escape: el menu no se abrio o Chrome no estaba al frente.'
+          return
+        }
         [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
         Start-Sleep -Milliseconds 600
         $menuGone = Find-El $doc ([System.Windows.Automation.ControlType]::Menu) 'Acciones del mensaje'
@@ -167,7 +172,7 @@ try {
           Log 'PASS' 'Retorno de foco: tras Escape el foco volvio al mensaje.'
         } else {
           $nf = ''; if ($foco) { $nf = $foco.Current.Name }
-          Log 'FAIL' ("Retorno de foco: tras Escape el foco esta en '" + $nf + "', no en el mensaje.")
+          Log 'FAIL' 'Retorno de foco: tras Escape el foco no volvio al mensaje.'
         }
       } catch { Log 'FAIL' ("Dos pasos: error: " + $_.Exception.Message) }
     }
