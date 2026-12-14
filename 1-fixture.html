@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prueba accesibilidad (fixture ficticio)</title>
+<style>
+  body { font-family: sans-serif; margin: 0; }
+  #app { display: flex; height: 100vh; }
+  #side { width: 260px; border-right: 1px solid #ccc; overflow-y: auto; }
+  #main { flex: 1; display: flex; flex-direction: column; }
+  #mensajes { flex: 1; overflow-y: auto; padding: 8px; }
+  .chat { display: block; padding: 10px; border-bottom: 1px solid #eee; }
+  .chat:focus { outline: 3px solid #1a73e8; }
+  .msg { position: relative; padding: 8px; margin: 4px 0; border: 1px solid #ddd; border-radius: 6px; max-width: 70%; }
+  .msg:focus { outline: 3px solid #1a73e8; }
+  body[data-ocultar="visibility"] .msg .chev { visibility: hidden; }
+  body[data-ocultar="visibility"] .msg:hover .chev,
+  body[data-ocultar="visibility"] .msg:focus-within .chev { visibility: visible; }
+  body[data-ocultar="opacity"] .msg .chev { opacity: 0; }
+  body[data-ocultar="opacity"] .msg:hover .chev,
+  body[data-ocultar="opacity"] .msg:focus-within .chev { opacity: 1; }
+  .chev { position: absolute; top: 2px; right: 2px; }
+  #composer { border-top: 1px solid #ccc; padding: 10px; min-height: 1.4em; }
+  #composer:focus { outline: 3px solid #1a73e8; }
+  #menu { position: absolute; background: #fff; border: 1px solid #888; box-shadow: 2px 2px 6px #999; padding: 4px 0; }
+  [role="menuitem"] { display: block; padding: 6px 16px; }
+  [role="menuitem"]:focus { outline: 2px solid #1a73e8; background: #e8f0fe; }
+</style>
+</head>
+<body data-ocultar="visibility">
+<div id="app" role="application" aria-label="Chat ficticio de prueba">
+  <div id="side">
+    <div role="grid" aria-label="Lista de chats" aria-rowcount="5">
+      <div role="row" aria-rowindex="1"><div role="gridcell"><span class="chat" tabindex="0" aria-label="Chat con Ana García, 2 mensajes no leídos">Chat con Ana García</span></div></div>
+      <div role="row" aria-rowindex="2"><div role="gridcell"><span class="chat" tabindex="0" aria-label="Chat con Grupo Radio">Chat con Grupo Radio</span></div></div>
+      <div role="row" aria-rowindex="3"><div role="gridcell"><span class="chat" tabindex="0" aria-label="Chat con Luis Fernández">Chat con Luis Fernández</span></div></div>
+      <div role="row" aria-rowindex="4"><div role="gridcell"><span class="chat" tabindex="0" aria-label="Chat con María Pérez">Chat con María Pérez</span></div></div>
+      <div role="row" aria-rowindex="5"><div role="gridcell"><span class="chat" tabindex="0" aria-label="Chat con Equipo técnico">Chat con Equipo técnico</span></div></div>
+    </div>
+  </div>
+  <div id="main">
+    <div id="mensajes" role="list" aria-label="Lista de mensajes">
+      <div class="msg" role="listitem" tabindex="0" aria-label="Ana García dice: Hola, ¿qué tal? 10:30">
+        <span>Hola, ¿qué tal?</span>
+        <button class="chev" aria-label="Abrir menú del mensaje">v</button>
+      </div>
+      <div class="msg" role="listitem" tabindex="0" aria-label="Tú dices: Todo bien, gracias 10:31">
+        <span>Todo bien, gracias</span>
+        <button class="chev" aria-label="Abrir menú del mensaje">v</button>
+      </div>
+      <div class="msg" role="listitem" tabindex="0" aria-label="Ana García dice: ¿Vienes a la emisión de esta noche? 10:31">
+        <span>¿Vienes a la emisión de esta noche?</span>
+        <button class="chev" aria-label="Abrir menú del mensaje">v</button>
+      </div>
+      <div class="msg" role="listitem" tabindex="0" aria-label="Ana García dice: Nos vemos entonces 10:32">
+        <span>Nos vemos entonces</span>
+        <button class="chev" aria-label="Abrir menú del mensaje">v</button>
+      </div>
+    </div>
+    <div id="composer" contenteditable="true" role="textbox" aria-label="Escribe un mensaje" aria-multiline="true"></div>
+    <button id="enviar" aria-label="Enviar">Enviar</button>
+  </div>
+</div>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  if (params.get('ocultar') === 'opacity') document.body.dataset.ocultar = 'opacity';
+
+  var menu = null, menuOwner = null;
+  function cerrarMenu() {
+    if (!menu) return;
+    menu.remove(); menu = null;
+    if (menuOwner) { menuOwner.focus(); menuOwner = null; }
+  }
+  function abrirMenu(boton) {
+    cerrarMenu();
+    var msg = boton.closest('.msg');
+    menu = document.createElement('div');
+    menu.id = 'menu'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Acciones del mensaje');
+    ['Responder', 'Reenviar', 'Eliminar'].forEach(function (t, i) {
+      var it = document.createElement('div');
+      it.setAttribute('role', 'menuitem'); it.setAttribute('tabindex', i === 0 ? '0' : '-1');
+      it.setAttribute('aria-posinset', String(i + 1)); it.setAttribute('aria-setsize', '3');
+      it.textContent = t;
+      it.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.stopPropagation(); cerrarMenu(); }
+        if (e.key === 'ArrowDown' && it.nextSibling) it.nextSibling.focus();
+        if (e.key === 'ArrowUp' && it.previousSibling) it.previousSibling.focus();
+        if (e.key === 'Enter') cerrarMenu();
+      });
+      it.addEventListener('click', cerrarMenu);
+      menu.appendChild(it);
+    });
+    document.body.appendChild(menu);
+    var r = boton.getBoundingClientRect();
+    menu.style.left = r.left + 'px'; menu.style.top = (r.bottom + 2) + 'px';
+    menuOwner = msg;
+    menu.firstChild.focus();
+  }
+  document.querySelectorAll('.chev').forEach(function (b) {
+    b.addEventListener('click', function () { abrirMenu(b); });
+  });
+  document.querySelectorAll('.msg').forEach(function (m) {
+    m.addEventListener('keydown', function (e) {
+      if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+        e.preventDefault(); abrirMenu(m.querySelector('.chev'));
+      }
+    });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarMenu(); });
+  document.getElementById('composer').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      var texto = e.target.textContent.trim();
+      if (!texto) return;
+      var m = document.createElement('div');
+      m.className = 'msg'; m.setAttribute('role', 'listitem'); m.setAttribute('tabindex', '0');
+      m.setAttribute('aria-label', 'Tú dices: ' + texto);
+      m.innerHTML = '<span></span><button class="chev" aria-label="Abrir menú del mensaje">v</button>';
+      m.firstChild.textContent = texto;
+      m.querySelector('.chev').addEventListener('click', function (ev) { abrirMenu(ev.target); });
+      document.getElementById('mensajes').appendChild(m);
+      e.target.textContent = '';
+    }
+  });
+})();
+</script>
+</body>
+</html>
