@@ -4,7 +4,7 @@ Prueba técnica aislada para comprobar si la API estándar de accesibilidad de
 Windows (UIA, la misma que usan los lectores de pantalla) permite a una
 aplicación nativa leer y manejar una página de chat abierta en Chrome real.
 
-- Usa una página de chat ficticia incluida en este repositorio (`fixture.html`).
+- Usa una página de chat ficticia incluida en este repositorio (`1-fixture.html`).
 - No usa WhatsApp, ni cuentas, ni datos reales. Los nombres de los chats son
   inventados.
 - No contiene código de ninguna aplicación real ni modifica ninguna.
@@ -19,6 +19,5 @@ Qué comprueba:
 
 Cómo se ejecuta:
 - En GitHub Actions: pestaña Actions, flujo "Prueba accesibilidad Windows",
-  botón "Run workflow". Los resultados quedan en el registro del trabajo y como
-  artefacto `resultados-prueba`.
-- En un PC con Windows y Chrome: ver `LEEME.txt`.
+  botón "Run workflow". Los resultados quedan en el registro del trabajo.
+- En un PC con Windows y Chrome: ver `3-LEEME.txt`.
